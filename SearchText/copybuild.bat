@@ -24,7 +24,7 @@ REM Extract the project name from the current directory
 for %%i in ("%cd%") do set "PROJECTNAME=%%~nxi"
 
 REM Set the destination path using the project name
-set "DEST=..\..\FindInFiles\FindInFile\PlugIns\%PROJECTNAME%"
+set "DEST=..\..\AdiFindInFiles\AdiFindInFiles\PlugIns\%PROJECTNAME%"
 
 echo [INFO] Copying build output from:
 echo   %SOURCE%
