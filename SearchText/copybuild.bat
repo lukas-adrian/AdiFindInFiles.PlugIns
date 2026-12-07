@@ -15,7 +15,7 @@ REM Set platform target (x64 or x86)
 set "PLATFORM=x64"
 
 REM Set target framework
-set "TARGETFRAMEWORK=net8.0-windows"
+set "TARGETFRAMEWORK=%2"
 
 REM Dynamically set the source path based on the configuration
 set "SOURCE=%~dp0bin\%PLATFORM%\%CONFIG%\%TARGETFRAMEWORK%\"  

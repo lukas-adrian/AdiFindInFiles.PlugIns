@@ -1,5 +1,6 @@
 ﻿using PlugInBase;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace SearchText
 {
@@ -35,6 +36,7 @@ namespace SearchText
          CancellationToken cancellationToken)
       {
          ConcurrentBag<SearchResultFile> foundResults = new();
+         ConcurrentBag<SkippedFile> skipped = new();
 
          int totalFilesAllOut = 0;
          ConcurrentDictionary<String, UInt64>? dicLineNumbers = new();
@@ -48,25 +50,37 @@ namespace SearchText
             {
                FileInfo fileInfo = new(file);
 
-               totalFilesAllOut++;
+               Interlocked.Increment(ref totalFilesAllOut);
 
                if (cancellationToken.IsCancellationRequested)
                {
-                  progress?.Report(0);
                   return;
                }
 
 
-               SearchResultFile? foundInFile = FileContainsTermUsingKMP(file, searchTerm, matchCase, wholeWord, dicLineNumbers);
-               if (foundInFile != null)
+               try
                {
-                  foundInFile.FileSizeBytes = Convert.ToUInt64(fileInfo.Length);
-                  foundInFile.FileSize = $"Size: {Convert.ToUInt64(fileInfo.Length / 1024.0)} (kB)";
-                  foundResults.Add(foundInFile);
+                  if (IsBinaryFile(file))
+                     skipped.Add(new SkippedFile { FilePath = file, Reason = "binary file" });
+                  else             
+                  {
+                     SearchResultFile? foundInFile = FileContainsTermUsingKMP(file, searchTerm, matchCase, wholeWord, dicLineNumbers);
+                     if (foundInFile != null)
+                     {
+                        foundInFile.FileSizeBytes = Convert.ToUInt64(fileInfo.Length);
+                        foundInFile.FileSize = $"Size: {Convert.ToUInt64(fileInfo.Length / 1024.0)} (kB)";
+                        foundResults.Add(foundInFile);
+                     }
+                  }
+               }
+               catch (Exception ex)
+               {
+                  // Unreadable file (locked, no access): skip it, the search goes on
+                  skipped.Add(new SkippedFile { FilePath = file, Reason = ex.Message });
                }
 
-               processedFiles++;
-               int percentage = (int)(processedFiles / (float)lstAllFiles.Count * 100);
+               int processed = Interlocked.Increment(ref processedFiles);
+               int percentage = (int)(processed / (float)lstAllFiles.Count * 100);
                progress?.Report(percentage);
             });
 
@@ -74,7 +88,11 @@ namespace SearchText
                FileSearchEventArgs.Status.Completed,
                resultList: foundResults.ToList(),
                dicLineNumbers: dicLineNumbers.ToDictionary(),
-               totalFilesAllOut: totalFilesAllOut));
+               totalFilesAllOut: totalFilesAllOut)
+               {
+                  SkippedFiles = skipped.ToList()
+               }
+            );
 
             return new List<FileSearchEventArgs>
             {
@@ -82,8 +100,7 @@ namespace SearchText
                   FileSearchEventArgs.Status.Completed,
                   resultList: foundResults.ToList(),
                   dicLineNumbers: dicLineNumbers.ToDictionary(),
-                  totalFilesAllOut: totalFilesAllOut)
-            };
+                  totalFilesAllOut: totalFilesAllOut)};
 
          }
          catch (Exception ex)
@@ -93,7 +110,10 @@ namespace SearchText
                resultList: foundResults.ToList(),
                dicLineNumbers: dicLineNumbers.ToDictionary(),
                totalFilesAllOut: totalFilesAllOut,
-               value: ex.Message));
+               value: ex.Message)
+            {
+               SkippedFiles = skipped.ToList()
+            });
 
             return new List<FileSearchEventArgs>
             {
@@ -103,10 +123,27 @@ namespace SearchText
                   dicLineNumbers: dicLineNumbers.ToDictionary(),
                   totalFilesAllOut: totalFilesAllOut,
                   value: ex.Message)
+               {
+                  SkippedFiles = skipped.ToList()
+               }
             };
          }
       }
 
+      private bool IsBinaryFile(string sFilePath)
+      {
+         byte[] buffer = new byte[8192];
+         int read;
+      
+         using (FileStream fs = new(sFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            read = fs.Read(buffer, 0, buffer.Length);
+      
+         // UTF-16/32 text contains NUL bytes, the BOM tells it apart from binary data
+         if (read >= 2 && buffer[0] == 0xFF && buffer[1] == 0xFE) return false;
+         if (read >= 2 && buffer[0] == 0xFE && buffer[1] == 0xFF) return false;
+      
+         return Array.IndexOf(buffer, (byte)0, 0, read) >= 0;
+      }
 
       /// <summary>
       /// 

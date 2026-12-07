@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net8.0-windows</TargetFramework>
+        <TargetFramework>net10.0-windows</TargetFramework>
         <Nullable>enable</Nullable>
         <UseWPF>true</UseWPF>
         <ImplicitUsings>enable</ImplicitUsings>
@@ -9,6 +9,7 @@
         <AssemblyName>SearchMSOffice.fif</AssemblyName>
         <Configurations>Debug;Release</Configurations>
         <Platforms>x64</Platforms>
+        <LangVersion>15</LangVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -18,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="DocumentFormat.OpenXml" Version="3.3.0" />
+      <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     </ItemGroup>
 
     <ItemGroup>
@@ -26,8 +27,9 @@
       <EmbeddedResource Include="defintions.json" />
     </ItemGroup>
 
-   <Target Name="PostBuildCopyAll" AfterTargets="Build">
-     <Exec Command="copybuild.bat $(Configuration)" />
-   </Target>
+
+    <Target Name="PostBuildCopyAll" AfterTargets="Build">
+        <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+    </Target>
   
 </Project>

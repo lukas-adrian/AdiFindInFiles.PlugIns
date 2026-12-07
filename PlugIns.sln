@@ -52,4 +52,7 @@ Global
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4484B28A-040B-4D41-B290-272C0C456EA1}
 	EndGlobalSection
+	GlobalSection(RiderSharedRunConfigurations) = postSolution
+		File = ..\FindInFiles\.run\Publishx64.run.xml
+	EndGlobalSection
 EndGlobal

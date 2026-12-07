@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Platforms>x64</Platforms>
     <AssemblyName>$(MSBuildProjectName).fif</AssemblyName>
     <Configurations>Debug;Release</Configurations>
+    <LangVersion>15</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,9 +15,10 @@
       <HintPath>..\PlugInBase.dll</HintPath>
     </Reference>
   </ItemGroup>
-  
-   <Target Name="PostBuildCopyAll" AfterTargets="Build">
-     <Exec Command="copybuild.bat $(Configuration)" />
-   </Target>
+
+
+  <Target Name="PostBuildCopyAll" AfterTargets="Build">
+    <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+  </Target>
 
 </Project>

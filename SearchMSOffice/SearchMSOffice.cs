@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using PlugInBase;
@@ -86,6 +87,7 @@ namespace SearchMSOffice
          CancellationToken cancellationToken)
       {
          ConcurrentBag<SearchResultFile> foundResults = new();
+         ConcurrentBag<SkippedFile> skipped = new();
 
          int totalFilesAllOut = 0;
          ConcurrentDictionary<String, UInt64>? dicLineNumbers = new();
@@ -99,7 +101,7 @@ namespace SearchMSOffice
             {
                FileInfo fileInfo = new(file);
 
-               totalFilesAllOut++;
+               Interlocked.Increment(ref totalFilesAllOut);
 
                if (cancellationToken.IsCancellationRequested)
                {
@@ -111,17 +113,21 @@ namespace SearchMSOffice
                List<FoundItem> lstResultFile = null;
                KeyValuePair<String, List<String>> kvpMatch = _definitions.FirstOrDefault(kvp => kvp.Value.Contains(sExt, StringComparer.OrdinalIgnoreCase));
                   
-               if (string.Compare(kvpMatch.Key, "Word") == 0)
-               {//Word
-                  lstResultFile = SearchInWordDocument(file, searchTerm, matchCase, wholeWord);
+               try
+               {
+                  if (kvpMatch.Key == null)
+                     skipped.Add(new SkippedFile { FilePath = file, Reason = "unsupported format" });
+                  else if (string.Compare(kvpMatch.Key, "Word") == 0)
+                     lstResultFile = SearchInWordDocument(file, searchTerm, matchCase, wholeWord);
+                  else if (string.Compare(kvpMatch.Key, "Excel") == 0)
+                     lstResultFile = SearchInExcelDocument(file, searchTerm, matchCase, wholeWord);
+                  else if (string.Compare(kvpMatch.Key, "PowerPoint") == 0)
+                     lstResultFile = SearchInPowerPointDocument(file, searchTerm, matchCase, wholeWord);
                }
-               else if (string.Compare(kvpMatch.Key, "Excel") == 0)
-               {//Excel
-                  lstResultFile = SearchInExcelDocument(file, searchTerm, matchCase, wholeWord);
-               }
-               else if (string.Compare(kvpMatch.Key, "PowerPoint") == 0)
-               {//PowerPoint
-                  lstResultFile = SearchInPowerPointDocument(file, searchTerm, matchCase, wholeWord);
+               catch (Exception ex)
+               {
+                  // Locked, password protected or damaged file
+                  skipped.Add(new SkippedFile { FilePath = file, Reason = ex.Message });
                }
 
                SearchResultFile resultFile = null;
@@ -143,8 +149,8 @@ namespace SearchMSOffice
                
                if (resultFile != null) foundResults.Add(resultFile);
 
-               processedFiles++;
-               int percentage = (int)(processedFiles / (float)lstAllFiles.Count * 100);
+               int processed = Interlocked.Increment(ref processedFiles);
+               int percentage = (int)(processed / (float)lstAllFiles.Count * 100);
                progress?.Report(percentage);
             });
 
@@ -152,7 +158,10 @@ namespace SearchMSOffice
                FileSearchEventArgs.Status.Completed,
                resultList: foundResults.ToList(),
                dicLineNumbers: dicLineNumbers.ToDictionary(),
-               totalFilesAllOut: totalFilesAllOut));
+               totalFilesAllOut: totalFilesAllOut)
+            {
+               SkippedFiles = skipped.ToList()
+            });
 
             return new List<FileSearchEventArgs>
             {
@@ -171,7 +180,10 @@ namespace SearchMSOffice
                resultList: foundResults.ToList(),
                dicLineNumbers: dicLineNumbers.ToDictionary(),
                totalFilesAllOut: totalFilesAllOut,
-               value: ex.Message));
+               value: ex.Message)
+            {
+               SkippedFiles = skipped.ToList()
+            });
 
             return new List<FileSearchEventArgs>
             {

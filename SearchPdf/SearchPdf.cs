@@ -40,6 +40,7 @@ public sealed class SearchPdf : ISearchInFolderPlugIn
    
    
       ConcurrentBag<SearchResultFile> foundResults = new();
+      ConcurrentBag<SkippedFile> skipped = new();
       int totalFilesAllOut = 0;
       ConcurrentDictionary<String, UInt64>? dicLineNumbers = new();
 
@@ -51,25 +52,34 @@ public sealed class SearchPdf : ISearchInFolderPlugIn
           
             FileInfo fileInfo = new(file);
          
-            totalFilesAllOut++;
+            Interlocked.Increment(ref totalFilesAllOut);
+            
             if (cancellationToken.IsCancellationRequested)
             {
                progress?.Report(0);
                return;
             }
          
-            SearchResultFile? foundInFile = SearchInFile(file, searchTerm, matchCase, wholeWord, dicLineNumbers);
-            if (foundInFile != null)
+            try
             {
-               OnDebugOutput($"found in {foundInFile.FilePath}");
-            
-               foundInFile.FileSizeBytes = Convert.ToUInt64(fileInfo.Length);
-               foundInFile.FileSize = $"Size: {Convert.ToUInt64(fileInfo.Length / 1024.0)} (kB)";
-               foundResults.Add(foundInFile);
+               SearchResultFile? foundInFile = SearchInFile(file, searchTerm, matchCase, wholeWord, dicLineNumbers);
+               if (foundInFile != null)
+               {
+                  OnDebugOutput($"found in {foundInFile.FilePath}");
+
+                  foundInFile.FileSizeBytes = Convert.ToUInt64(fileInfo.Length);
+                  foundInFile.FileSize = $"Size: {Convert.ToUInt64(fileInfo.Length / 1024.0)} (kB)";
+                  foundResults.Add(foundInFile);
+               }
+            }
+            catch (Exception ex)
+            {
+               // Password protected or damaged PDF
+               skipped.Add(new SkippedFile { FilePath = file, Reason = ex.Message });
             }
 
-            processedFiles++;
-            int percentage = (int)(processedFiles / (float)lstAllFiles.Count * 100);
+            int processed = Interlocked.Increment(ref processedFiles);
+            int percentage = (int)(processed / (float)lstAllFiles.Count * 100);
             progress?.Report(percentage);
          
          });
@@ -78,7 +88,10 @@ public sealed class SearchPdf : ISearchInFolderPlugIn
             FileSearchEventArgs.Status.Completed,
             resultList: foundResults.ToList(),
             dicLineNumbers: dicLineNumbers.ToDictionary(),
-            totalFilesAllOut: totalFilesAllOut));
+            totalFilesAllOut: totalFilesAllOut)
+         {
+            SkippedFiles = skipped.ToList()
+         });
 
          return new List<FileSearchEventArgs>
          {
@@ -96,7 +109,10 @@ public sealed class SearchPdf : ISearchInFolderPlugIn
             resultList: foundResults.ToList(),
             dicLineNumbers: dicLineNumbers.ToDictionary(),
             totalFilesAllOut: totalFilesAllOut,
-            value: ex.Message));
+            value: ex.Message)
+         {
+            SkippedFiles = skipped.ToList()
+         });
 
          return new List<FileSearchEventArgs>
          {

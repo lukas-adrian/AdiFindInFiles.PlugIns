@@ -42,9 +42,9 @@ namespace TestApp
          PreviewHost.Content = preveiw;*/
 
          //Office
-         string sPath = @"C:\tmp\officetest";
-         string sExt = @"*.docx";
-         string sSearchText = @"Seite 2";
+         string sPath = @"D:\Development\AdiSoft\FindInFiles.PlugIns\TestApp\test\MSOfficeTest";
+         string sExt = @"*.docm, *.dotx, *.docx, *.doc";
+         string sSearchText = @"56";
          ISearchInFolderPlugIn objPlugIn = new SearchMSOffice.SearchMSOffice();
          objPlugIn.FileSearchCompleted += this.TestOnFileSearchCompleted;
 
@@ -54,12 +54,13 @@ namespace TestApp
          bool SubDirs = true;
 
 
-         List<String> lstAllFiles = new();
-         if (SubDirs)
-            lstAllFiles.AddRange(Directory.EnumerateFiles(sPath, $"{sExt}", SearchOption.AllDirectories).ToList());
-         else
-            lstAllFiles.AddRange(Directory.EnumerateFiles(sPath, $"{sExt}", SearchOption.TopDirectoryOnly).ToList());
+         SearchOption searchOption = SubDirs ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
+         List<string> lstAllFiles = sExt
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .SelectMany(p => Directory.EnumerateFiles(sPath, p, searchOption))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
          List<string> lstFilesChecked = new List<String>();
          foreach (String sFile in lstAllFiles)
          {

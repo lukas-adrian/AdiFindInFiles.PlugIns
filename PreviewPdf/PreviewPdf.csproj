@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net8.0-windows</TargetFramework>
+        <TargetFramework>net10.0-windows</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>PreviewPdf.fif</AssemblyName>
-        <LangVersion>12</LangVersion>
+        <LangVersion>15</LangVersion>
         <Configurations>Release;Debug</Configurations>
         <Platforms>x64</Platforms>
         <UseWPF>true</UseWPF>
@@ -28,9 +28,10 @@
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>
-   
-   <Target Name="PostBuildCopyAll" AfterTargets="Build">
-     <Exec Command="copybuild.bat $(Configuration)" />
-   </Target>
+
+
+    <Target Name="PostBuildCopyAll" AfterTargets="Build">
+        <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+    </Target>
    
 </Project>

@@ -1,33 +1,21 @@
 ﻿{
   "Word": [
-    ".doc",
     ".docx",
-    ".dot",
     ".dotx",
     ".docm",
-    ".dotm",
-    ".rtf",
-    ".txt"
+    ".dotm"
   ],
   "Excel": [
-    ".xls",
     ".xlsx",
     ".xlsm",
-    ".xlsb",
-    ".xlt",
     ".xltx",
-    ".xltm",
-    ".csv",
-    ".ods"
+    ".xltm"
   ],
   "PowerPoint": [
-    ".ppt",
     ".pptx",
     ".pptm",
-    ".pps",
     ".ppsx",
     ".ppsm",
-    ".pot",
     ".potx",
     ".potm"
   ]
