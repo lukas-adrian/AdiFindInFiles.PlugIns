@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text.Json;
+using DocumentFormat.OpenXml.Presentation;
 using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
 using Text = DocumentFormat.OpenXml.Drawing.Text;
 
@@ -215,40 +216,35 @@ namespace SearchMSOffice
               {
                   int paragraphNumber = 0;
                   int totalLineNumber = 0;
-                  
-                  foreach (var element in body.Elements())
+
+                  // Descendants also finds paragraphs inside tables
+                  foreach (Paragraph paraObj in body.Descendants<Paragraph>())
                   {
-                      // Process paragraphs
-                      if (element is Paragraph paraObj)
-                      {
-                          paragraphNumber++; // Count paragraphs
-                          
-                          string sParaText = paraObj.InnerText;
-                          
-                          // Count line breaks within the paragraph
-                          var lineBreaks = paraObj.Descendants<DocumentFormat.OpenXml.Wordprocessing.Break>()
-                              .Where(br => br.Type == null || br.Type.Value == BreakValues.TextWrapping);
-                          
-                          int linesInParagraph = 1 + lineBreaks.Count(); // At least 1 line per paragraph
-                          totalLineNumber += linesInParagraph;
+                     // content of the old if-block stays, the if itself goes away
+                     paragraphNumber++; // Count paragraphs
 
-                          bool bFound = false;
-                          if (bWholeWordIn)
-                              bFound = !string.IsNullOrEmpty(sParaText) && sParaText.Equals(sSearchTerm, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
-                          else
-                              bFound = !string.IsNullOrEmpty(sParaText) && sParaText.IndexOf(sSearchTerm, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) >= 0;
+                     string sParaText = paraObj.InnerText;
 
-                          if (bFound)
-                          {
-                              FoundItem searchItem = new FoundItem
-                              {
-                                  Result = sParaText,
-                                  ParagraphNumber = paragraphNumber,
-                                  LineNumber = totalLineNumber
-                              };
-                              lstResult.Add(searchItem);
-                          }
-                      }
+                     // Count line breaks within the paragraph
+                     var lineBreaks = paraObj.Descendants<DocumentFormat.OpenXml.Wordprocessing.Break>()
+                        .Where(br => br.Type == null || br.Type.Value == BreakValues.TextWrapping);
+
+                     int linesInParagraph = 1 + lineBreaks.Count(); // At least 1 line per paragraph
+                     totalLineNumber += linesInParagraph;
+
+                     bool bFound = IsMatch(sParaText, sSearchTerm, bMatchCaseIn, bWholeWordIn);
+
+                     if (bFound)
+                     {
+                        FoundItem searchItem = new FoundItem
+                        {
+                           Result = sParaText,
+                           ParagraphNumber = paragraphNumber,
+                           LineNumber = totalLineNumber
+                        };
+                        lstResult.Add(searchItem);
+                     }
+
                   }
               }
           }
@@ -269,6 +265,11 @@ namespace SearchMSOffice
          List<FoundItem> lstResult = new List<FoundItem>();
          using (SpreadsheetDocument excelDoc = SpreadsheetDocument.Open(sFilePathIn, false))
          {
+            SharedStringTable? sst = excelDoc.WorkbookPart.SharedStringTablePart?.SharedStringTable;
+            string[] sharedStrings = sst == null
+               ? Array.Empty<string>()
+               : sst.Elements<SharedStringItem>().Select(s => s.InnerText).ToArray();
+            
             foreach (WorksheetPart worksheetPart in excelDoc.WorkbookPart.WorksheetParts)
             {
 
@@ -283,26 +284,27 @@ namespace SearchMSOffice
                   foreach (Cell cell in row.Elements<Cell>())
                   {
                      columnIndex++;
-                     string cellValue = GetCellValue(cell, excelDoc);
+                     string cellValue = GetCellValue(cell, sharedStrings);
 
 
-                     bool bFound = false;
-                     if (bWholeWordIn)
-                        bFound = !string.IsNullOrEmpty(cellValue) && cellValue.Equals(sSearchTerm, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
-                     else
-                        bFound = !string.IsNullOrEmpty(cellValue) && cellValue.IndexOf(sSearchTerm, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) >= 0;
-
+                     bool bFound = IsMatch(cellValue, sSearchTerm, bMatchCaseIn, bWholeWordIn);
 
                      if (bFound)
                      {
-                        string columnLetter = GetColumnNameFromIndex(columnIndex);
+                        // Empty cells and rows are not stored, so the real position comes from the cell reference
+                        string sCellRef = cell.CellReference?.Value ?? "";
+                        string columnLetter = new string(sCellRef.TakeWhile(char.IsLetter).ToArray());
+                        if (columnLetter.Length == 0)
+                           columnLetter = GetColumnNameFromIndex(columnIndex);
+
                         FoundItem searchItem = new FoundItem
                         {
                            Column = columnLetter,
-                           Row = rowIndex,
+                           Row = row.RowIndex != null ? (int)row.RowIndex.Value : rowIndex,
                            Result = cellValue,
                            Sheet = sheetName
                         };
+
                         lstResult.Add(searchItem);
                      }
                   }
@@ -346,17 +348,17 @@ namespace SearchMSOffice
       /// <param name="cell">The cell.</param>
       /// <param name="document">The document.</param>
       /// <returns></returns>
-      private string GetCellValue(Cell cell, SpreadsheetDocument document)
+      private string GetCellValue(Cell cell, string[] sharedStrings)
       {
+         if (cell.DataType?.Value == CellValues.InlineString)
+            return cell.InlineString?.InnerText ?? string.Empty;
+
          if (cell.CellValue == null) return string.Empty;
 
-         var value = cell.CellValue.InnerText;
+         string value = cell.CellValue.InnerText;
 
-         if (cell.DataType != null && cell.DataType.Value == CellValues.SharedString)
-         {
-            var stringTable = document.WorkbookPart.SharedStringTablePart.SharedStringTable;
-            return stringTable.ChildElements[int.Parse(value)].InnerText;
-         }
+         if (cell.DataType?.Value == CellValues.SharedString && int.TryParse(value, out int i) && i >= 0 && i < sharedStrings.Length)
+            return sharedStrings[i];
 
          return value;
       }
@@ -376,20 +378,14 @@ namespace SearchMSOffice
          {
             var slides = pptDoc.PresentationPart.SlideParts;
             int slideIndex = 1;
-            foreach (SlidePart slide in slides)
+            foreach (SlideId slideId in pptDoc.PresentationPart.Presentation.SlideIdList.Elements<SlideId>())
             {
-               IEnumerable<Text> iTexts = slide.Slide.Descendants<DocumentFormat.OpenXml.Drawing.Text>();
-               foreach (Text slideTxt in iTexts)
+               SlidePart slide = (SlidePart)pptDoc.PresentationPart.GetPartById(slideId.RelationshipId);
+               foreach (var para in slide.Slide.Descendants<DocumentFormat.OpenXml.Drawing.Paragraph>())
                {
-                  string sText = slideTxt.Text;
-
-                  bool bFound = false;
-                  if (bWholeWordIn)
-                     bFound = !string.IsNullOrEmpty(sText) && sText.Equals(sSearchTermIn, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
-                  else
-                     bFound = !string.IsNullOrEmpty(sText) && sText.IndexOf(sSearchTermIn, bMatchCaseIn ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) >= 0;
-
-
+                  string sText = para.InnerText;
+                  bool bFound = IsMatch(sText, sSearchTermIn, bMatchCaseIn, bWholeWordIn);
+                  
                   if (bFound)
                   {
                      lstResult.Add(new FoundItem
@@ -405,6 +401,29 @@ namespace SearchMSOffice
          }
 
          return lstResult;
+      }
+      
+      private static bool IsMatch(string sText, string sTerm, bool bMatchCase, bool bWholeWord)
+      {
+         if (string.IsNullOrEmpty(sTerm)) return false;
+   
+         StringComparison comparison = bMatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+         int iIndex = 0;
+   
+         while ((iIndex = sText.IndexOf(sTerm, iIndex, comparison)) >= 0)
+         {
+            if (!bWholeWord) return true;
+   
+            // Whole word: the characters around the hit must not be letters or digits
+            bool bStartOk = iIndex == 0 || !char.IsLetterOrDigit(sText[iIndex - 1]);
+            int iEnd = iIndex + sTerm.Length;
+            bool bEndOk = iEnd >= sText.Length || !char.IsLetterOrDigit(sText[iEnd]);
+            if (bStartOk && bEndOk) return true;
+   
+            iIndex++;
+         }
+   
+         return false;
       }
    }
 
