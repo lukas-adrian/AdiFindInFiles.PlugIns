@@ -9,6 +9,11 @@
         <Configurations>Debug;Release</Configurations>
         <Platforms>x64</Platforms>
         <LangVersion>15</LangVersion>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)'=='Release'">
+        <DebugType>none</DebugType>
     </PropertyGroup>
 
     <ItemGroup>
@@ -22,7 +27,7 @@
     </ItemGroup>
 
     <Target Name="PostBuildCopyAll" AfterTargets="Build">
-        <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+        <Exec Command="copybuild.bat $(Configuration) $(TargetFramework) &quot;$(TargetDir)&quot;" StandardOutputImportance="high" StandardErrorImportance="high" />
     </Target>
    
 </Project>

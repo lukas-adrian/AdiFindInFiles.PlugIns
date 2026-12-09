@@ -1,5 +1,6 @@
 ﻿using PlugInBase;
 using System.Windows.Forms.Integration;
+using PdfiumViewer;
 
 namespace PreviewPdf;
 
@@ -23,7 +24,7 @@ public class PreviewPdf : IPreviewPlugIn
    public System.Windows.Controls.Control GetPreviewControl(String filePath)
    {
       _pdfViewer = new PdfiumViewer.PdfViewer();
-      _pdfViewer.Document = PdfiumViewer.PdfDocument.Load(filePath);
+      _pdfViewer.Document = PdfDocument.Load(filePath);
       
       WindowsFormsHost host = new WindowsFormsHost();
       host.Child = _pdfViewer;

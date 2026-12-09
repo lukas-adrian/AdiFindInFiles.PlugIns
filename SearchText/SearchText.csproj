@@ -10,6 +10,10 @@
     <LangVersion>15</LangVersion>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
   <ItemGroup>
     <Reference Include="PlugInBase">
       <HintPath>..\PlugInBase.dll</HintPath>
@@ -18,7 +22,7 @@
 
 
   <Target Name="PostBuildCopyAll" AfterTargets="Build">
-    <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+    <Exec Command="copybuild.bat $(Configuration) $(TargetFramework) &quot;$(TargetDir)&quot;" StandardOutputImportance="high" StandardErrorImportance="high" />
   </Target>
 
 </Project>

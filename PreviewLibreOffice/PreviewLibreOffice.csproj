@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>15</LangVersion>
+        <UseWPF>true</UseWPF>
+        <AssemblyName>PreviewLibreOffice.fif</AssemblyName>
+        <Configurations>Debug;Release</Configurations>
+        <Platforms>x64</Platforms>
+        <Company>PreviewLibreOffice.fif</Company>
+        <Product>PreviewLibreOffice.fif</Product>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)'=='Release'">
+        <DebugType>none</DebugType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="ICSharpCode.AvalonEdit">
+            <HintPath>ICSharpCode.AvalonEdit.dll</HintPath>
+        </Reference>
+        <Reference Include="PlugInBase">
+            <HintPath>..\PlugInBase.dll</HintPath>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    </ItemGroup>
+
+
+    <Target Name="PostBuildCopyAll" AfterTargets="Build">
+        <Exec Command="copybuild.bat $(Configuration) $(TargetFramework)" StandardOutputImportance="high" StandardErrorImportance="high" />
+    </Target>
+</Project>

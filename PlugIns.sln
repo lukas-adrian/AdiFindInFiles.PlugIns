@@ -15,6 +15,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PreviewText", "PreviewText\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PreviewPdf", "PreviewPdf\PreviewPdf.csproj", "{7DD6DCA0-9EE6-419A-BD9D-5CC017B61035}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SearchLibreOffice", "SearchLibreOffice\SearchLibreOffice.csproj", "{27392129-AE72-4DCC-9CFF-B5D6CFF44DCF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PreviewLibreOffice", "PreviewLibreOffice\PreviewLibreOffice.csproj", "{C677A6FA-355F-436C-AC86-AEB8FBE281DF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -45,6 +49,10 @@ Global
 		{7DD6DCA0-9EE6-419A-BD9D-5CC017B61035}.Debug|x64.Build.0 = Debug|x64
 		{7DD6DCA0-9EE6-419A-BD9D-5CC017B61035}.Release|x64.ActiveCfg = Release|x64
 		{7DD6DCA0-9EE6-419A-BD9D-5CC017B61035}.Release|x64.Build.0 = Release|x64
+		{27392129-AE72-4DCC-9CFF-B5D6CFF44DCF}.Release|x64.ActiveCfg = Release|x64
+		{27392129-AE72-4DCC-9CFF-B5D6CFF44DCF}.Release|x64.Build.0 = Release|x64
+		{C677A6FA-355F-436C-AC86-AEB8FBE281DF}.Release|x64.ActiveCfg = Release|x64
+		{C677A6FA-355F-436C-AC86-AEB8FBE281DF}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

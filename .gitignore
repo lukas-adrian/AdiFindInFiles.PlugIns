@@ -19,3 +19,7 @@
 /SearchText/bin/
 /SearchText/obj/
 *.dll
+/PreviewLibreOffice/bin/
+/PreviewLibreOffice/obj/
+/SearchLibreOffice/bin/
+/SearchLibreOffice/obj/
